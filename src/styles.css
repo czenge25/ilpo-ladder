@@ -34,3 +34,13 @@
 .ladder-views{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}.ladder-views [aria-pressed="true"]{background:var(--green,#27634c);color:white;border-color:transparent}
 
 .result-elo-pair{display:grid;gap:.15rem;text-align:right;font-size:.8rem;white-space:nowrap}
+
+.season-status{margin:0 0 1rem;color:var(--muted)}
+.quarter-archive{margin-bottom:1rem}
+.quarter-archive>p,.quarter-standings{padding:0 1rem}
+.quarter-podium{padding:0 1rem 0 2.5rem;margin:0}
+.quarter-podium li{padding:.55rem 0}
+.quarter-podium li strong{float:right;margin-left:.5rem}
+.quarter-standings{padding-bottom:1rem}
+.quarter-standings summary{cursor:pointer;font-weight:600}
+.quarter-standings table{width:100%}

@@ -1,9 +1,10 @@
+import {holdInitialSeason} from './fixtures/season-clock.mjs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile,readdir} from 'node:fs/promises';import {PGlite} from '@electric-sql/pglite';import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 
 test('server history pages preserve counts and full profile stats with shared read limits',async t=>{
  const db=new PGlite({extensions:{pgcrypto}});try{
  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;`);
- await db.exec(await readFile(new URL('../supabase/001_schema.sql',import.meta.url),'utf8'));for(const f of (await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../supabase/001_schema.sql',import.meta.url),'utf8'));for(const f of (await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort())await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));await holdInitialSeason(db);
  const [a,b]=(await db.query("insert into private.members(name,pin_hash) values('Alice Example',extensions.crypt('123456',extensions.gen_salt('bf',4))),('Bob Example',extensions.crypt('123456',extensions.gen_salt('bf',4))) returning id")).rows.map(p=>p.id);
  await db.query("insert into private.matches(id,winner,loser,status,created,confirmed,confirmation_order) select gen_random_uuid(),$1,$2,'confirmed','2026-01-01'::timestamptz+i*interval '1 minute','2026-01-01'::timestamptz+i*interval '1 minute',i from generate_series(1,23) i",[a,b]);
  const disputed=crypto.randomUUID(),voided=crypto.randomUUID();await db.query("insert into private.matches(id,winner,loser,status,status_before_void) values($1,$3,$4,'disputed',null),($2,$3,$4,'void','confirmed')",[disputed,voided,a,b]);await db.exec('select private.recalculate()');

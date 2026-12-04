@@ -1,3 +1,4 @@
+import {holdInitialSeason} from './fixtures/season-clock.mjs';
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readFile,readdir} from 'node:fs/promises';import {PGlite} from '@electric-sql/pglite';import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
 
 test('automatic scoring, legacy migration, disputes, and original-order restoration',async t=>{
@@ -10,7 +11,7 @@ test('automatic scoring, legacy migration, disputes, and original-order restorat
  const admin='00000000-0000-0000-0000-000000000001';await db.query('insert into auth.users values($1,$2,now())',[admin,'admin@example.test']);await db.query('insert into private.admins values($1)',[admin]);
  const legacy=crypto.randomUUID(),legacyVoid=crypto.randomUUID(),legacyDispute=crypto.randomUUID();
  await db.query("insert into private.matches(id,winner,loser,status,created,status_before_void) values($1,$4,$5,'pending',now()-interval '2 days',null),($2,$4,$5,'void',now()-interval '2 days','pending'),($3,$4,$5,'disputed',now()-interval '2 days',null)",[legacy,legacyVoid,legacyDispute,a,b]);
- for(const f of remaining)await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));
+ for(const f of remaining)await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'));await holdInitialSeason(db);
  const auth=async adminOn=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[adminOn?admin:'']);await db.exec(adminOn?'set role authenticated':'set role anon')};
  const unwrap=r=>{if(r?.error)throw Error(r.message||r.error);return r};
  const login=async first=>unwrap((await db.query("select public.member_login($1,'Example','123456',false) result",[first])).rows[0].result);

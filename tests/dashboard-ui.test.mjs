@@ -55,5 +55,16 @@ test('account rank, personal dashboard, searchable opponents, and admin editing 
  await click(button('Swap winning and losing teams'));await submit();
  const corrected=backend.calls.writes[3].body;
  assert.deepEqual([corrected.winner,corrected.winner_partner,corrected.loser,corrected.loser_partner],['a','b','c','d']);
+ const fallStandings=['Alice','Bob','Casey','Drew'].map((name,i)=>({id:String(i),name:name+' Example',rank:i+1,rating:1032-i*16,wins:3-i,losses:i}));
+ backend.setSeasonOverview({current:{id:2,name:'Winter 2027',ends_at:'2027-03-23T05:00:00Z'},past:[{id:1,name:'Fall 2026',standings:{overall:fallStandings,singles:fallStandings,doubles:[]}}]});
+ for(const state of ['hidden','visible']){
+  await act(async()=>{Object.defineProperty(document,'visibilityState',{value:state,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});
+ }
+ assert.match(document.querySelector('.season-status').textContent,/Winter 2027.*March 22/);
+ const archive=document.querySelector('.quarter-archive');
+ assert.equal(archive.querySelectorAll('.quarter-podium li').length,3);
+ assert.equal(archive.querySelector('details').open,false);
+ assert.match(archive.querySelector('tbody tr:last-child').textContent,/Drew Example/);
+ await click(button('Doubles'));assert.match(document.querySelector('.quarter-archive').textContent,/No rated results/);
  }finally{if(root){const {act}=await import('react');await act(async()=>root.unmount())}dom.window.close();for(const [key,value] of saved){if(value)Object.defineProperty(globalThis,key,value);else delete globalThis[key]}await rm(dir,{recursive:true,force:true})}
 });

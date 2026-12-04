@@ -13,5 +13,5 @@ export function RatingChart({name,history,startingRating=1000,startGame=0}:{name
  <polyline points={values.length===1?`${left},${y(startingRating)} ${width-right},${y(startingRating)}`:values.map((v,i)=>`${x(i)},${y(v)}`).join(' ')} fill="none" stroke="#20523f" strokeWidth="2.5" strokeLinejoin="round"/>
  {values.map((v,i)=>(i%markerStep===0||i===values.length-1)&&<circle key={i} cx={x(i)} cy={y(v)} r={values.length>50?2:3.5} fill="#20523f"><title>{i===0?`Rating before this range (game ${startGame})`:`Game ${startGame+i}${history[i-1].confirmed?' · '+new Date(history[i-1].confirmed!).toLocaleDateString():''}`}: {Math.round(v)} Elo</title></circle>)}
  <text x={left} y={height-8}>{startGame?`Game ${startGame}`:'Start'}</text><text x={width-right} y={height-8} textAnchor="end">{history.length?`Game ${startGame+history.length}`:'No games yet'}</text>
- </svg><p>Games in rating order. {startGame?`Range starts after game ${startGame} at ${Math.round(startingRating).toLocaleString()} Elo.`:'Starting Elo: 1,000.'}</p></div>;
+ </svg><p>Games in rating order. {startGame?`Range starts after game ${startGame} at ${Math.round(startingRating).toLocaleString()} Elo.`:`Starting Elo: ${Math.round(startingRating).toLocaleString()}.`}</p></div>;
 }
