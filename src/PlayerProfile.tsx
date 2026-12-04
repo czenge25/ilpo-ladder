@@ -6,8 +6,8 @@ import {type ProfileCache} from './profileCache';
 import {usePageVisibility} from './usePageVisibility';
 function signedElo(delta:number){const points=Math.round(Math.abs(delta));return points?`${delta>0?'+':'−'}${points}`:'0'}
 type PartnerRecord={id:string;name:string;wins:number;losses:number};
-type Props={player:any;initialLadder:Ladder;doublesEnabled:boolean;token?:string;scope:string;cache:ProfileCache;isOwnProfile:boolean;canChangePin:boolean;busy:boolean;onChangePin:()=>void;onClose:()=>void};
-export function PlayerProfile({player,initialLadder,doublesEnabled,token,scope,cache,isOwnProfile,canChangePin,busy,onChangePin,onClose}:Props){
+type Props={player:any;seasonName?:string;initialLadder:Ladder;doublesEnabled:boolean;token?:string;scope:string;cache:ProfileCache;isOwnProfile:boolean;canChangePin:boolean;busy:boolean;onChangePin:()=>void;onClose:()=>void};
+export function PlayerProfile({player,seasonName,initialLadder,doublesEnabled,token,scope,cache,isOwnProfile,canChangePin,busy,onChangePin,onClose}:Props){
  const [ladder,setLadder]=useState<Ladder>(initialLadder);
  const visible=usePageVisibility(),[range,setRange]=useState<'recent'|'all'>('recent'),[page,setPage]=useState(1),[info,setInfo]=useState<{key:string;value:any}|null>(null),[results,setResults]=useState<{key:string;value:any}|null>(null),[error,setError]=useState(''),[resultError,setResultError]=useState(''),[loadingResults,setLoadingResults]=useState(false),[retry,setRetry]=useState(0);
  const profileKey=`${scope}:profile:${player.id}:${ladder}:${range}`,resultKey=`${scope}:results:${player.id}:${ladder}:${page}`;
@@ -23,7 +23,7 @@ export function PlayerProfile({player,initialLadder,doublesEnabled,token,scope,c
  {error&&<div className="error" role="alert">{error} <button className="textbtn" onClick={()=>setRetry(n=>n+1)}>Retry profile</button></div>}
  {!detail&&!error&&<p role="status">Loading player history…</p>}
  {detail?.your_head_to_head&&<section className="your-matchup"><h3>Your head-to-head vs. {p.name}</h3><strong>{detail.your_head_to_head.wins} – {detail.your_head_to_head.losses}</strong><p>Your wins – your losses · Recorded games only</p></section>}
- <div className="profile-sectionhead"><h3>Rating history</h3><div className="profile-range" role="group" aria-label="Rating chart range"><button className="secondary" aria-pressed={range==='recent'} onClick={()=>setRange('recent')}>Last 50 games</button><button className="secondary" aria-pressed={range==='all'} onClick={()=>setRange('all')}>All time</button></div></div>
+ <div className="profile-sectionhead"><h3>Rating history</h3><div className="profile-range" role="group" aria-label="Rating chart range"><button className="secondary" aria-pressed={range==='recent'} onClick={()=>setRange('recent')}>Last 50 games</button><button className="secondary" aria-pressed={range==='all'} onClick={()=>setRange('all')}>{seasonName?'This quarter':'All time'}</button></div></div>
  {detail&&<RatingChart name={p.name} history={detail.chart.history} startingRating={detail.chart.starting_rating} startGame={detail.chart.start_game}/>}
  <h3>Match history</h3>{resultError&&<div className="error" role="alert">{resultError} <button className="textbtn" onClick={()=>setRetry(n=>n+1)}>Retry results</button></div>}
  <div className="profile-results" aria-busy={loadingResults}>{history?history.matches.length?history.matches.map((g:any)=><div className="profile-result" key={g.id}><div><strong>{g.won?'Win':'Loss'} vs. {g.opponent}{g.format==='doubles'?' · 2v2':''}</strong><p>{new Date(g.played_at??g.confirmed).toLocaleDateString()}{g.note?' · '+g.note:''}</p></div>{g.format==='doubles'&&typeof g.overall_delta==='number'&&typeof g.doubles_delta==='number'
