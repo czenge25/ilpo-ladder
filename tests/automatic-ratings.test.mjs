@@ -46,7 +46,7 @@ test('automatic scoring, legacy migration, disputes, and original-order restorat
       legacyVoid = crypto.randomUUID(),
       legacyDispute = crypto.randomUUID();
     await db.query(
-      "insert into private.matches(id,winner,loser,status,created,status_before_void) values($1,$4,$5,'pending',now()-interval '2 days',null),($2,$4,$5,'void',now()-interval '2 days','pending'),($3,$4,$5,'disputed',now()-interval '2 days',null)",
+      "insert into private.matches(id,winner,loser,status,created,status_before_void) values($1,$4,$5,'pending','2026-12-01T12:00:00Z',null),($2,$4,$5,'void','2026-12-01T12:00:00Z','pending'),($3,$4,$5,'disputed','2026-12-01T12:00:00Z',null)",
       [legacy, legacyVoid, legacyDispute, a, b],
     );
     for (const f of remaining)

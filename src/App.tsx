@@ -10,6 +10,7 @@ import {
   readMemberSession,
   clearMemberSession,
   signOutMember,
+  type Ladder,
 } from './backend';
 
 import { useEffect, useState, useRef } from 'react';
@@ -33,7 +34,6 @@ import {
   Search,
   LayoutDashboard,
 } from 'lucide-react';
-type Ladder = 'overall' | 'singles' | 'doubles';
 type Standing = {
   id: string;
   name: string;
@@ -124,18 +124,18 @@ function lastDayOfQuarter(endsAt: string) {
 
 type DoublesSlot = 'partner' | 'opponent_one' | 'opponent_two';
 export default function Home() {
-  const [data, D] = useState<any>(null),
-    [tab, T] = useState('Leaderboard'),
-    [modal, M] = useState(''),
-    [error, E] = useState(''),
-    [busy, B] = useState(false),
-    [notice, N] = useState(''),
-    [search, S] = useState(''),
-    [profile, P] = useState<any>(null),
-    [session, SS] = useState<any>(null),
-    [authReady, AR] = useState(false),
-    [memberSession, MS] = useState(readMemberSession),
-    [adminLogin, AL] = useState(false);
+  const [data, setData] = useState<any>(null);
+  const [tab, setTab] = useState('Leaderboard');
+  const [modal, setModal] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [search, setSearch] = useState('');
+  const [profile, setProfile] = useState<any>(null);
+  const [session, setSession] = useState<any>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [memberSession, setMemberSession] = useState(readMemberSession);
+  const [adminLogin, setAdminLogin] = useState(false);
   const mutation = useRef(false),
     requestId = useRef(''),
     userRef = useRef<string | null>(null);
@@ -164,14 +164,14 @@ export default function Home() {
   );
   function showNotice(message: string, delay = 4000) {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    N(message);
+    setNotice(message);
     noticeTimer.current = setTimeout(() => {
-      N('');
+      setNotice('');
       noticeTimer.current = null;
     }, delay);
   }
-  const visible = usePageVisibility(),
-    profileCache = useRef(createProfileCache());
+  const visible = usePageVisibility();
+  const [profileCache] = useState(() => createProfileCache());
   useEffect(() => {
     if (modal === 'match') {
       requestId.current = crypto.randomUUID();
@@ -182,7 +182,7 @@ export default function Home() {
   }, [modal]);
   useEffect(() => {
     if (!supabase) {
-      AR(true);
+      setAuthReady(true);
       return;
     }
     let alive = true;
@@ -190,14 +190,14 @@ export default function Home() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!alive) return;
-      SS(next);
-      AR(true);
+      setSession(next);
+      setAuthReady(true);
     });
     supabase.auth.getSession().then(({ data, error }) => {
       if (!alive) return;
-      if (error) E(error.message);
-      SS(data.session);
-      AR(true);
+      if (error) setError(error.message);
+      setSession(data.session);
+      setAuthReady(true);
     });
     return () => {
       alive = false;
@@ -207,14 +207,14 @@ export default function Home() {
   const identity = session?.user.id || memberSession?.id || null;
   useEffect(() => {
     userRef.current = session?.user.id || memberSession?.token || null;
-    profileCache.current.clear();
+    profileCache.clear();
     setRankPage(1);
     setLadder('overall');
     setEditingMatch(null);
-    D(null);
-    P(null);
-    M('');
-    E('');
+    setData(null);
+    setProfile(null);
+    setModal('');
+    setError('');
   }, [identity, memberSession?.token]);
   useEffect(() => {
     if (!identity || !visible) return;
@@ -229,16 +229,16 @@ export default function Home() {
     e.preventDefault();
     if (busy) return;
     const f = new FormData(e.currentTarget);
-    B(true);
-    E('');
+    setBusy(true);
+    setError('');
     try {
       if (adminLogin) {
         const next = await signInAdmin(
           String(f.get('email')),
           String(f.get('password')),
         );
-        MS(null);
-        SS(next);
+        setMemberSession(null);
+        setSession(next);
       } else if (!loginMember) {
         const first = String(f.get('firstName')),
           last = String(f.get('lastName')),
@@ -259,55 +259,55 @@ export default function Home() {
           pin,
           loginMember.setup,
         );
-        MS(next);
+        setMemberSession(next);
         setLoginMember(null);
       }
     } catch (e: any) {
-      E(e.message);
+      setError(e.message);
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
   async function savePin(current: string, next: string) {
     if (busy || !memberSession) return;
-    B(true);
-    E('');
+    setBusy(true);
+    setError('');
     try {
       const updated = await changeMemberPin(memberSession.token, current, next);
-      MS(updated);
+      setMemberSession(updated);
       setPinOpen(false);
-      D(await loadLadderSummary(updated.token));
+      setData(await loadLadderSummary(updated.token));
       showNotice('PIN saved. Other devices have been signed out.', 5000);
     } catch (e: any) {
-      E(e.message);
+      setError(e.message);
     } finally {
-      B(false);
+      setBusy(false);
     }
   }
 
   async function logout() {
-    B(true);
-    E('');
+    setBusy(true);
+    setError('');
     try {
       if (session) {
         const { error } = await supabase!.auth.signOut();
         if (error) throw error;
-        SS(null);
+        setSession(null);
       } else if (memberSession) {
         await signOutMember(memberSession.token);
       }
     } catch (e: any) {
-      E(e.message);
+      setError(e.message);
     } finally {
       clearMemberSession();
-      MS(null);
-      D(null);
-      P(null);
-      M('');
+      setMemberSession(null);
+      setData(null);
+      setProfile(null);
+      setModal('');
       setPinOpen(false);
       setLoginMember(null);
-      T('Leaderboard');
-      B(false);
+      setTab('Leaderboard');
+      setBusy(false);
     }
   }
   async function refresh(quiet = false) {
@@ -317,28 +317,28 @@ export default function Home() {
         session ? undefined : memberSession?.token,
       );
       if (user === userRef.current) {
-        D(d);
-        P((current: any) =>
+        setData(d);
+        setProfile((current: any) =>
           current
             ? d.players.find((p: any) => p.id === current.id) || null
             : null,
         );
-        if (!quiet) E('');
+        if (!quiet) setError('');
       }
     } catch (e: any) {
       if (user === userRef.current) {
         if (e.code === 'RATE_LIMITED') {
-          if (!quiet) E(e.message);
+          if (!quiet) setError(e.message);
           return;
         }
-        D(null);
-        E(e.message);
+        setData(null);
+        setError(e.message);
         if (
           !session &&
           /session expired|sign in again|inactive/i.test(e.message)
         ) {
           clearMemberSession();
-          MS(null);
+          setMemberSession(null);
         }
       }
     }
@@ -346,19 +346,19 @@ export default function Home() {
   async function act(body: any) {
     if (mutation.current) return;
     mutation.current = true;
-    B(true);
-    E('');
+    setBusy(true);
+    setError('');
     try {
       await changeHouse(body, session ? undefined : memberSession?.token);
-      profileCache.current.clear();
-      M('');
+      profileCache.clear();
+      setModal('');
       setEditingMatch(null);
       await refresh();
       showNotice(body.action === 'add' ? 'Member added.' : 'Changes saved.');
     } catch (e: any) {
-      E(e.message);
+      setError(e.message);
     } finally {
-      B(false);
+      setBusy(false);
       mutation.current = false;
     }
   }
@@ -439,12 +439,16 @@ export default function Home() {
                 <tr
                   key={p.id}
                   onClick={() =>
-                    P(players.find((member: any) => member.id === p.id) ?? p)
+                    setProfile(
+                      players.find((member: any) => member.id === p.id) ?? p,
+                    )
                   }
                   tabIndex={0}
                   onKeyDown={(e) =>
                     e.key === 'Enter' &&
-                    P(players.find((member: any) => member.id === p.id) ?? p)
+                    setProfile(
+                      players.find((member: any) => member.id === p.id) ?? p,
+                    )
                   }
                 >
                   <td>
@@ -530,7 +534,7 @@ export default function Home() {
       actions.push({
         label: 'Edit result',
         onSelect: () => {
-          E('');
+          setError('');
           setEditingMatch(g);
         },
       });
@@ -667,7 +671,7 @@ export default function Home() {
         new Set([...teamA, ...teamB]).size !== 4 ||
         !['a', 'b'].includes(String(f.get('winning_team')))
       ) {
-        E('Select four different players and the winning team.');
+        setError('Select four different players and the winning team.');
         return;
       }
       const [w, l] =
@@ -746,9 +750,9 @@ export default function Home() {
               key={label}
               className={tab === label ? 'selected' : ''}
               onClick={() => {
-                T(label);
-                P(null);
-                S('');
+                setTab(label);
+                setProfile(null);
+                setSearch('');
               }}
             >
               <Icon size={19} />
@@ -774,8 +778,8 @@ export default function Home() {
             }
             onClick={() => {
               if (currentPlayer) {
-                E('');
-                P(currentPlayer);
+                setError('');
+                setProfile(currentPlayer);
               }
             }}
           >
@@ -852,8 +856,8 @@ export default function Home() {
                 (!data.admin && !data.me)
               }
               onClick={() => {
-                E('');
-                M('match');
+                setError('');
+                setModal('match');
               }}
             >
               <Plus size={18} /> Record a game
@@ -866,7 +870,7 @@ export default function Home() {
               <button
                 className="textbtn"
                 onClick={() => {
-                  E('');
+                  setError('');
                   refresh();
                 }}
               >
@@ -1011,7 +1015,7 @@ export default function Home() {
                   disabled={busy}
                   onClick={() => {
                     setLoginMember(null);
-                    E('');
+                    setError('');
                   }}
                 >
                   Use a different name
@@ -1021,9 +1025,9 @@ export default function Home() {
                 className="textbtn switchlogin"
                 disabled={busy}
                 onClick={() => {
-                  AL(!adminLogin);
+                  setAdminLogin(!adminLogin);
                   setLoginMember(null);
-                  E('');
+                  setError('');
                 }}
               >
                 {adminLogin ? 'Member sign-in' : 'Admin sign-in'}
@@ -1127,11 +1131,11 @@ export default function Home() {
                   baselines={data.rank_baselines}
                   token={session ? undefined : memberSession?.token}
                   scope={`${session ? 'admin' : 'member'}:${identity}:${data.revision}`}
-                  cache={profileCache.current}
+                  cache={profileCache}
                   renderMatches={gameList}
                   onPlayer={(id) => {
                     const person = players.find((p: any) => p.id === id);
-                    if (person) P(person);
+                    if (person) setProfile(person);
                   }}
                 />
               )}
@@ -1208,7 +1212,7 @@ export default function Home() {
                         {data.admin && (
                           <button
                             className="primary"
-                            onClick={() => M('member')}
+                            onClick={() => setModal('member')}
                           >
                             <Plus size={16} /> Add member
                           </button>
@@ -1235,7 +1239,10 @@ export default function Home() {
                           ? confirmed.slice(0, 3)
                           : (data.format_recent_matches?.[ladder] ?? []),
                       )}
-                      <button className="allgames" onClick={() => T('Matches')}>
+                      <button
+                        className="allgames"
+                        onClick={() => setTab('Matches')}
+                      >
                         View all games <ArrowUpRight size={16} />
                       </button>
                     </section>
@@ -1338,8 +1345,8 @@ export default function Home() {
                         <button
                           className="primary"
                           onClick={() => {
-                            E('');
-                            M('member');
+                            setError('');
+                            setModal('member');
                           }}
                         >
                           <Plus size={16} /> Add member
@@ -1363,7 +1370,7 @@ export default function Home() {
                       <input
                         placeholder="Find a member…"
                         value={search}
-                        onChange={(e) => S(e.target.value)}
+                        onChange={(e) => setSearch(e.target.value)}
                       />
                     </div>
                     {players
@@ -1375,7 +1382,10 @@ export default function Home() {
                           <span className={'avatar tone' + (i % 4)}>
                             {initials(p.name)}
                           </span>
-                          <button className="membername" onClick={() => P(p)}>
+                          <button
+                            className="membername"
+                            onClick={() => setProfile(p)}
+                          >
                             <strong>{p.name}</strong>
                             <small>{`${p.wins + p.losses} games played${p.active ? '' : ' · inactive'}`}</small>
                           </button>
@@ -1437,7 +1447,7 @@ export default function Home() {
         </section>
       </main>
       {modal && (
-        <div className="overlay" onClick={() => !busy && M('')}>
+        <div className="overlay" onClick={() => !busy && setModal('')}>
           <section
             className="dialog"
             role="dialog"
@@ -1445,7 +1455,11 @@ export default function Home() {
             aria-label={modal === 'member' ? 'Add member' : 'Record game'}
             onClick={(e) => e.stopPropagation()}
           >
-            <button className="close" onClick={() => M('')} aria-label="Close">
+            <button
+              className="close"
+              onClick={() => setModal('')}
+              aria-label="Close"
+            >
               <X />
             </button>
             <div className="eyebrow">
@@ -1514,7 +1528,7 @@ export default function Home() {
                         setMatchFormat(e.target.value);
                         setMatchOpponent('');
                         setDoublesPlayers({});
-                        E('');
+                        setError('');
                       }}
                     >
                       <option value="singles">1v1 Singles</option>
@@ -1695,16 +1709,16 @@ export default function Home() {
           doublesEnabled={!!data.doubles_enabled}
           token={session ? undefined : memberSession?.token}
           scope={`${session ? 'admin' : 'member'}:${identity}:${data.revision}`}
-          cache={profileCache.current}
+          cache={profileCache}
           isOwnProfile={profile.id === data.me}
           canChangePin={
             profile.id === data.me && !data.admin && !data.pin_required
           }
           busy={busy}
-          onClose={() => P(null)}
+          onClose={() => setProfile(null)}
           onChangePin={() => {
-            P(null);
-            E('');
+            setProfile(null);
+            setError('');
             setPinOpen(true);
           }}
         />

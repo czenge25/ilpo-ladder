@@ -13,7 +13,9 @@ test('migration preserves singles exactly; doubles split the Overall swing acros
     ids = await roster(db);
     const [a, b] = ids;
     await db.query(
-      "insert into private.matches(id,winner,loser,status,confirmed,confirmation_order) values(gen_random_uuid(),$1,$2,'confirmed',now(),nextval('private.confirmation_order')),(gen_random_uuid(),$2,$1,'confirmed',now(),nextval('private.confirmation_order'))",
+      `insert into private.matches(id,winner,loser,status,created,confirmed,confirmation_order)
+       values(gen_random_uuid(),$1,$2,'confirmed','2026-12-01T12:00:00Z','2026-12-01T12:00:00Z',nextval('private.confirmation_order')),
+             (gen_random_uuid(),$2,$1,'confirmed','2026-12-02T12:00:00Z','2026-12-02T12:00:00Z',nextval('private.confirmation_order'))`,
       [a, b],
     );
     await db.exec('select private.recalculate()');

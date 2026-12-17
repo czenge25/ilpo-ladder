@@ -89,11 +89,6 @@ export async function signOutMember(token: string) {
     clearMemberSession();
   }
 }
-export function loadHouse(token?: string) {
-  return token
-    ? rpc('member_house', { session_token: token })
-    : rpc('get_house');
-}
 export function changeHouse(params: Record<string, unknown>, token?: string) {
   return token
     ? rpc('member_action', { session_token: token, params })

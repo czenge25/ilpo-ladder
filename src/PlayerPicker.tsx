@@ -17,7 +17,6 @@ export function PlayerPicker({
 }) {
   const id = useId(),
     input = useRef<HTMLInputElement>(null),
-    root = useRef<HTMLDivElement>(null),
     editing = useRef(false);
   const selectedName = players.find((p) => p.id === value)?.name ?? '';
   const [query, setQuery] = useState(selectedName),
@@ -53,7 +52,6 @@ export function PlayerPicker({
   return (
     <div
       className="player-picker"
-      ref={root}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
       }}

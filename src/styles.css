@@ -592,20 +592,6 @@ footer > span:last-child {
   font-size: 8px;
   opacity: 0.5;
 }
-.spacing {
-  margin-top: 25px;
-}
-.actions {
-  display: flex;
-  gap: 5px;
-}
-.actions button {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: #f4f7ee;
-  color: #57724e;
-  padding: 7px;
-}
 .textbtn {
   border: 0;
   background: none;
